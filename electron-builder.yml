@@ -1,0 +1,67 @@
+appId: com.noto.desktop
+productName: Noto
+copyright: Copyright © 2026 Noto Contributors
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
+  - "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}"
+  - "!**/node_modules/.bin"
+
+asarUnpack:
+  - "**/*.node"
+
+extraMetadata:
+  main: dist-electron/main.cjs
+
+linux:
+  category: Office
+  icon: public/noto-icon.svg
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+  maintainer: Noto Contributors <maintainers@noto.local>
+  synopsis: Minimalist offline-first desktop note-taking application
+
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "${productName}-Setup-${version}.${ext}"
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Noto
+
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+    - zip
