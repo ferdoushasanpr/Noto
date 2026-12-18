@@ -13,10 +13,17 @@ export function isSafeExternalUrl(rawUrl: string): boolean {
 
 export function sanitizeFileName(name: string): string {
   const base = path.basename(name)
-  const cleaned = base
-    .replace(/[\x00-\x1f\x7f<>:"/\\|?*]/g, '_')
-    .replace(/\s+/g, ' ')
-    .trim()
+  const forbidden = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*'])
+  let cleaned = ''
+  for (const ch of base) {
+    const code = ch.charCodeAt(0)
+    if (code < 0x20 || code === 0x7f || forbidden.has(ch)) {
+      cleaned += '_'
+    } else {
+      cleaned += ch
+    }
+  }
+  cleaned = cleaned.replace(/\s+/g, ' ').trim()
   return cleaned.length > 0 ? cleaned.slice(0, 120) : 'untitled'
 }
 

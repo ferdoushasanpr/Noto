@@ -1,122 +1,172 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { AlertTriangle, Loader2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ConfirmDialog } from './components/common/ConfirmDialog'
+import { ContextMenu } from './components/common/ContextMenu'
+import { ToastContainer } from './components/common/ToastContainer'
+import { DeleteNotebookDialog } from './components/dialogs/DeleteNotebookDialog'
+import { ExportDialog } from './components/dialogs/ExportDialog'
+import { NotebookDialog } from './components/dialogs/NotebookDialog'
+import { NoteInfoDialog } from './components/dialogs/NoteInfoDialog'
+import { TagDialog } from './components/dialogs/TagDialog'
+import { EditorPanel } from './components/editor/EditorPanel'
+import { ResizableDivider } from './components/layout/ResizableDivider'
+import { NotesPanel } from './components/notes/NotesPanel'
+import { Sidebar } from './components/sidebar/Sidebar'
+import { AllTagsView } from './components/views/AllTagsView'
+import { FoldersView } from './components/views/FoldersView'
+import { HelpView } from './components/views/HelpView'
+import { SettingsView } from './components/views/SettingsView'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { useTheme } from './hooks/useTheme'
+import { flushPendingEditorSave } from './services/editorFlush'
+import { useNotoStore } from './stores/useNotoStore'
 
-function App() {
-  const [count, setCount] = useState(0)
+const MIN_SIDEBAR = 190
+const MAX_SIDEBAR = 380
+const MIN_NOTES_PANEL = 240
+const MAX_NOTES_PANEL = 480
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val))
 }
 
-export default App
+export default function App() {
+  useTheme()
+  useKeyboardShortcuts()
+
+  const initialize = useNotoStore((s) => s.initialize)
+  const initialized = useNotoStore((s) => s.initialized)
+  const initError = useNotoStore((s) => s.initError)
+  const activeSection = useNotoStore((s) => s.activeSection)
+  const settings = useNotoStore((s) => s.settings)
+  const updateSettings = useNotoStore((s) => s.updateSettings)
+
+  const [sidebarDragWidth, setSidebarDragWidth] = useState<number | null>(null)
+  const [notesDragWidth, setNotesDragWidth] = useState<number | null>(null)
+  const sidebarWidth = sidebarDragWidth ?? settings.sidebarWidth
+  const notesPanelWidth = notesDragWidth ?? settings.notesPanelWidth
+  const sidebarWidthRef = useRef(sidebarWidth)
+  const notesPanelWidthRef = useRef(notesPanelWidth)
+
+  useEffect(() => {
+    sidebarWidthRef.current = sidebarWidth
+  }, [sidebarWidth])
+
+  useEffect(() => {
+    notesPanelWidthRef.current = notesPanelWidth
+  }, [notesPanelWidth])
+
+  useEffect(() => {
+    void initialize()
+  }, [initialize])
+
+  // Flush any pending auto-saves cleanly when the Electron window is closing
+  useEffect(() => {
+    if (!window.noto) return
+    return window.noto.system.onFlushBeforeClose(() => {
+      void flushPendingEditorSave().finally(() => {
+        window.noto.system.ackFlushBeforeClose()
+      })
+    })
+  }, [])
+
+  if (!initialized) {
+    return (
+      <div
+        className="flex h-full w-full items-center justify-center"
+        style={{ backgroundColor: 'var(--color-app-bg)', color: 'var(--color-text-secondary)' }}
+      >
+        <Loader2 className="h-5 w-5 animate-spin" />
+      </div>
+    )
+  }
+
+  if (initError) {
+    return (
+      <div
+        className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center"
+        style={{ backgroundColor: 'var(--color-app-bg)', color: 'var(--color-text-primary)' }}
+      >
+        <AlertTriangle className="h-8 w-8" style={{ color: 'var(--color-danger)' }} />
+        <h1 className="text-lg font-bold">Could not start Noto</h1>
+        <p className="max-w-md text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          {initError}
+        </p>
+      </div>
+    )
+  }
+
+  const isFullPaneView =
+    activeSection === 'settings' ||
+    activeSection === 'help' ||
+    activeSection === 'tags' ||
+    activeSection === 'folders'
+
+  return (
+    <div
+      className="flex h-full w-full overflow-hidden"
+      style={{ backgroundColor: 'var(--color-app-bg)' }}
+    >
+      {/* Left Sidebar */}
+      {!settings.sidebarCollapsed && (
+        <>
+          <Sidebar width={sidebarWidth} />
+          <ResizableDivider
+            ariaLabel="Resize sidebar"
+            onResize={(dx) =>
+              setSidebarDragWidth((w) =>
+                clamp((w ?? settings.sidebarWidth) + dx, MIN_SIDEBAR, MAX_SIDEBAR)
+              )
+            }
+            onResizeEnd={() => {
+              const next = sidebarWidthRef.current
+              setSidebarDragWidth(null)
+              void updateSettings({ sidebarWidth: next })
+            }}
+          />
+        </>
+      )}
+
+      {/* Middle + Right Panels or Full View */}
+      {isFullPaneView ? (
+        activeSection === 'settings' ? (
+          <SettingsView />
+        ) : activeSection === 'help' ? (
+          <HelpView />
+        ) : activeSection === 'tags' ? (
+          <AllTagsView />
+        ) : (
+          <FoldersView />
+        )
+      ) : (
+        <>
+          <NotesPanel width={notesPanelWidth} />
+          <ResizableDivider
+            ariaLabel="Resize notes panel"
+            onResize={(dx) =>
+              setNotesDragWidth((w) =>
+                clamp((w ?? settings.notesPanelWidth) + dx, MIN_NOTES_PANEL, MAX_NOTES_PANEL)
+              )
+            }
+            onResizeEnd={() => {
+              const next = notesPanelWidthRef.current
+              setNotesDragWidth(null)
+              void updateSettings({ notesPanelWidth: next })
+            }}
+          />
+          <EditorPanel />
+        </>
+      )}
+
+      {/* Global Overlays */}
+      <TagDialog />
+      <NotebookDialog />
+      <DeleteNotebookDialog />
+      <NoteInfoDialog />
+      <ExportDialog />
+      <ConfirmDialog />
+      <ContextMenu />
+      <ToastContainer />
+    </div>
+  )
+}

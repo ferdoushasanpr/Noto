@@ -1,0 +1,49 @@
+export function NotoLogo({ size = 22 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 28 28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="Noto logo"
+      className="shrink-0"
+    >
+      <rect
+        x="3"
+        y="2.5"
+        width="22"
+        height="23"
+        rx="6"
+        fill="var(--color-accent)"
+      />
+      <rect
+        x="7.5"
+        y="7.5"
+        width="13"
+        height="2.2"
+        rx="1.1"
+        fill="var(--color-accent-contrast)"
+        opacity="0.9"
+      />
+      <rect
+        x="7.5"
+        y="12.8"
+        width="10"
+        height="2.2"
+        rx="1.1"
+        fill="var(--color-accent-contrast)"
+        opacity="0.72"
+      />
+      <rect
+        x="7.5"
+        y="18.1"
+        width="7"
+        height="2.2"
+        rx="1.1"
+        fill="var(--color-accent-contrast)"
+        opacity="0.52"
+      />
+    </svg>
+  )
+}
