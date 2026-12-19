@@ -1,0 +1,36 @@
+
+name: Build Noto for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - features
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: features
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows portable executable
+        run: npm run build:win
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Noto-Windows-Portable
+          path: dist/*.exe
